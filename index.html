@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0d0d0f">
+  <!-- FIX 7: единый заголовок по умолчанию (JS меняет его на "(MM:SS) Фокус" во время сессии) -->
+  <title>Фокус — трекер экранного времени</title>
+  <!-- FIX 8: PWA-манифест и иконки -->
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+  <link rel="apple-touch-icon" href="icons/icon-180.png">
+  <link rel="stylesheet" href="styles/main.css">
+</head>
+<body>
+  <div class="app">
+
+    <!-- Шапка приложения -->
+    <header class="app-header">
+      <h1 class="app-title">Фокус<span class="accent">.</span></h1>
+      <div class="header-actions">
+        <!-- UX 3: превью звука — первое знакомство со звуком на условиях пользователя -->
+        <button type="button" class="icon-btn" id="soundPreviewBtn" aria-label="Прослушать звук завершения">▶</button>
+        <label class="sound-toggle" title="Звук по завершении">
+          <input type="checkbox" id="soundToggle" aria-label="Включить звук по завершении" checked>
+          <span class="sound-toggle__icon" aria-hidden="true">🔔</span>
+        </label>
+      </div>
+    </header>
+
+    <!-- FIX 2: все три экрана внутри одного <main> — корректная структура landmarks -->
+    <main class="app-main">
+
+      <!-- ЭКРАН 1: Настройка сессии -->
+      <section class="screen screen--setup is-active" id="setupScreen">
+
+        <!-- Выбор длительности -->
+        <section class="card">
+          <!-- UX 7: пресеты и своё время — один блок с явной связью -->
+          <!-- FIX 4: заголовок первой карточки — цель переноса фокуса при показе экрана настройки -->
+          <h2 class="card-title" id="setupHeading" tabindex="-1">Выберите длительность</h2>
+          <div class="chips" id="durationChips">
+            <!-- FIX 8: aria-pressed синхронизируется с is-selected в selectDuration() -->
+            <button type="button" class="chip" data-minutes="15" aria-pressed="false">15 мин</button>
+            <button type="button" class="chip" data-minutes="25" aria-pressed="false">25 мин</button>
+            <button type="button" class="chip" data-minutes="45" aria-pressed="false">45 мин</button>
+          </div>
+          <div class="duration-divider" aria-hidden="true">или</div>
+          <input
+            type="number"
+            class="input input--duration"
+            id="customMinutes"
+            min="1" max="480" inputmode="numeric"
+            placeholder="Своё время, мин"
+            aria-label="Своё время в минутах"
+          >
+          <!-- FIX 7: подсказка при выходе за пределы 1–480 минут -->
+          <p class="input-feedback" id="durationFeedback" aria-live="polite"></p>
+        </section>
+
+        <!-- Выбор приложений, от которых пользователь отказывается на время сессии -->
+        <section class="card">
+          <!-- UX 1: честная формулировка — приложение ничего не блокирует -->
+          <h2 class="card-title">От чего откажусь</h2>
+          <p class="card-hint">Отметь приложения и сайты, от которых отдыхаешь</p>
+          <p class="card-tagline">Это не блокировка — это твоё осознанное решение</p>
+          <div class="chips chips--apps" id="appChips"></div>
+          <form class="add-app" id="addAppForm" autocomplete="off">
+            <!-- FIX 6: скрытый label для поля ввода приложения -->
+            <label for="customAppInput" class="visually-hidden">Название приложения или сайта</label>
+            <input
+              type="text"
+              class="input"
+              id="customAppInput"
+              placeholder="Другое приложение или сайт"
+              maxlength="30"
+            >
+            <button type="submit" class="btn btn--ghost">Добавить</button>
+          </form>
+        </section>
+
+        <button type="button" class="btn btn--primary btn--start" id="startBtn">
+          Запустить фокус
+        </button>
+
+        <!-- UX 5: запрос разрешения на уведомления (показывается, пока не решено) -->
+        <div class="notify-banner" id="notifyBanner" hidden>
+          <p class="notify-banner__text">Разрешите уведомления, чтобы мы могли позвать вас обратно, когда время выйдет</p>
+          <div class="notify-banner__actions">
+            <button type="button" class="btn btn--ghost btn--small" id="notifyAllowBtn">Разрешить</button>
+            <button type="button" class="btn btn--ghost btn--small" id="notifyLaterBtn">Не сейчас</button>
+          </div>
+        </div>
+
+        <!-- UX 6: сводка прогресса по прошлым сессиям -->
+        <section class="card card--stats" id="statsCard" hidden>
+          <h2 class="card-title">Мой прогресс</h2>
+          <div class="stats-grid">
+            <div class="stat">
+              <span class="stat__value" id="statToday">0 мин</span>
+              <span class="stat__label">сегодня</span>
+            </div>
+            <div class="stat">
+              <span class="stat__value" id="statWeek">0 мин</span>
+              <span class="stat__label">за неделю</span>
+            </div>
+            <div class="stat">
+              <span class="stat__value" id="statStreak">0</span>
+              <span class="stat__label">дней подряд</span>
+            </div>
+            <div class="stat">
+              <span class="stat__value" id="statSessions">0</span>
+              <span class="stat__label">сессий всего</span>
+            </div>
+          </div>
+        </section>
+      </section>
+
+      <!-- ЭКРАН 2: Активный таймер -->
+      <section class="screen screen--timer" id="timerScreen">
+        <!-- FIX 4: контейнер таймера — progressbar; aria-valuenow обновляет JS -->
+        <div
+          class="timer-ring-wrap"
+          role="progressbar"
+          aria-label="Прогресс фокус-сессии"
+          aria-valuemin="0"
+          aria-valuemax="100"
+          aria-valuenow="0"
+        >
+          <!-- Кольцевой прогресс-бар (SVG, декоративный) -->
+          <svg class="timer-ring" viewBox="0 0 260 260" aria-hidden="true">
+            <circle class="timer-ring__track" cx="130" cy="130" r="118"></circle>
+            <circle class="timer-ring__progress" cx="130" cy="130" r="118" id="progressRing"></circle>
+          </svg>
+          <!-- FIX 1: aria-live="off" — скринридер не читает каждую секунду -->
+          <div class="timer-display" id="timerDisplay" aria-live="off" aria-atomic="true">25:00</div>
+        </div>
+
+        <!-- FIX 1: смена статуса (идёт/пауза) объявляется скринридером -->
+        <!-- FIX 4: tabindex="-1" — цель переноса фокуса при показе экрана таймера -->
+        <p class="timer-status" id="timerStatus" aria-live="polite" tabindex="-1">Фокус идёт…</p>
+        <!-- UX 1: список — обещание себе, а не «блокировка» -->
+        <p class="timer-locked-label" id="timerLockedLabel" hidden>Моё обещание себе:</p>
+        <div class="timer-locked" id="timerLockedApps"></div>
+
+        <div class="timer-controls">
+          <button type="button" class="btn btn--ghost" id="pauseBtn">Пауза</button>
+          <button type="button" class="btn btn--danger" id="resetBtn">Сбросить</button>
+        </div>
+      </section>
+
+      <!-- ЭКРАН 3: Завершение сессии -->
+      <section class="screen screen--done" id="doneScreen">
+        <div class="done-emoji" aria-hidden="true">🏆</div>
+        <!-- FIX 4: tabindex="-1" — цель переноса фокуса при показе экрана завершения;
+             фокус на заголовке заставляет скринридер объявить его без отдельного aria-live -->
+        <h2 class="done-title" id="doneTitle" tabindex="-1">Фокус завершён!</h2>
+        <p class="done-text" id="doneText">Ты продержался 25 минут без отвлечений.</p>
+        <button type="button" class="btn btn--primary" id="doneBtn">Отлично</button>
+      </section>
+
+    </main>
+
+    <!-- FIX 6: подтверждение сброса — защита от случайного тапа -->
+    <div class="modal" id="resetModal" role="dialog" aria-modal="true" aria-labelledby="resetModalTitle" hidden>
+      <div class="modal__backdrop" id="resetModalBackdrop"></div>
+      <div class="modal__card">
+        <h3 class="modal__title" id="resetModalTitle">Вы уверены?</h3>
+        <p class="modal__text">Весь прогресс за эту сессию будет потерян.</p>
+        <div class="modal__actions">
+          <button type="button" class="btn btn--ghost" id="resetCancelBtn">Продолжить фокус</button>
+          <button type="button" class="btn btn--danger" id="resetConfirmBtn">Сбросить</button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Порядок важен: storage → timer → app -->
+  <script src="js/storage.js"></script>
+  <script src="js/timer.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

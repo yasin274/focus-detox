@@ -1,0 +1,12 @@
+# Зависимости
+node_modules/
+
+# Сборка Electron (установщики и распакованное приложение)
+dist/
+
+# Локальные настройки Claude Code (персональные, не для репозитория)
+.claude/settings.local.json
+
+# Системное
+.DS_Store
+Thumbs.db

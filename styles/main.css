@@ -1,0 +1,890 @@
+/* ============================================================
+   Фокус — трекер экранного детокса · Premium UI
+   Структура: переменные → база → layout → компоненты → утилиты
+   Темизация: тёмная тема по умолчанию, светлая — через
+   @media (prefers-color-scheme: light) как набор переопределений.
+   ============================================================ */
+
+/* ---------- 1. Переменные (тёмная тема — по умолчанию) ---------- */
+:root {
+  color-scheme: dark; /* нативные контролы (number-input и т.п.) в тёмном стиле */
+
+  /* Поверхности */
+  --bg: #0c0c0e;                          /* глубокий тёмный фон */
+  --bg-top: #15151b;                      /* светлее верх градиента фона */
+  --bg-glow-1: rgba(212, 167, 67, 0.15);  /* верхнее золотое сияние фона */
+  --bg-glow-2: rgba(212, 167, 67, 0.06);  /* нижнее золотое сияние фона */
+  --surface: rgba(22, 22, 26, 0.6);       /* FIX 1: панели прозрачнее — блюр заметен */
+  --surface-solid: #16161a;
+  --surface-2: rgba(255, 255, 255, 0.05); /* приподнятые элементы */
+  --surface-2-hover: rgba(255, 255, 255, 0.08);
+  --border: rgba(255, 255, 255, 0.08);    /* микро-бордер панелей */
+  --border-strong: rgba(255, 255, 255, 0.18);
+
+  /* Акцент */
+  --accent: #d4a743;                      /* золотой акцент (графика, бордеры) */
+  --accent-dark: #b88b2d;
+  --accent-soft: rgba(212, 167, 67, 0.12);
+  --accent-tint: rgba(212, 167, 67, 0.04);      /* лёгкая заливка при фокусе */
+  --accent-text: #eec96a;                 /* золото, безопасное для текста */
+  --on-accent: #1a1405;                   /* текст на золотой кнопке */
+  --glow: 0 0 20px rgba(212, 167, 67, 0.25);    /* мягкое золотое свечение */
+  --glow-dot: 0 0 14px rgba(212, 167, 67, 0.5); /* свечение точки в логотипе */
+  --glow-text: 0 0 24px rgba(212, 167, 67, 0.15);
+  --glow-ring:
+    drop-shadow(0 0 5px rgba(212, 167, 67, 0.55))
+    drop-shadow(0 0 14px rgba(212, 167, 67, 0.25));
+  --glow-emoji: drop-shadow(0 0 30px rgba(212, 167, 67, 0.45));
+
+  /* Текст */
+  --text: #ffffff;
+  --text-soft: rgba(255, 255, 255, 0.78);
+  --text-muted: #92929b;
+
+  /* Опасные действия */
+  --danger: #e05c5c;
+  --danger-soft: rgba(224, 92, 92, 0.1);
+  --danger-border: rgba(224, 92, 92, 0.35);
+  --danger-border-strong: rgba(224, 92, 92, 0.6);
+
+  /* Прочее оформление */
+  --ring-track: rgba(255, 255, 255, 0.05);
+  --backdrop: rgba(0, 0, 0, 0.6);
+  --shadow-card:
+    0 1px 2px rgba(0, 0, 0, 0.25),
+    0 8px 24px rgba(0, 0, 0, 0.35);
+  --shadow-modal:
+    0 4px 12px rgba(0, 0, 0, 0.35),
+    0 16px 48px rgba(0, 0, 0, 0.5);
+  --shadow-primary:
+    0 4px 20px rgba(212, 167, 67, 0.35),
+    inset 0 1px 0 rgba(255, 255, 255, 0.25);
+  --shadow-primary-hover:
+    0 6px 28px rgba(212, 167, 67, 0.45),
+    inset 0 1px 0 rgba(255, 255, 255, 0.25);
+
+  --radius: 16px;
+  --radius-sm: 12px;
+  --transition: all 0.22s cubic-bezier(0.25, 0.6, 0.3, 1);
+
+  --font-mono: "SF Mono", "Cascadia Code", "JetBrains Mono", Consolas,
+    "Roboto Mono", monospace;
+}
+
+/* Светлая тема: тёплая «бумага», то же золото, но текстовые
+   акценты затемнены до WCAG AA (≥ 4.5:1 на светлом фоне) */
+@media (prefers-color-scheme: light) {
+  :root {
+    color-scheme: light;
+
+    --bg: #f5f2ea;
+    --bg-top: #fbf8f1;
+    --bg-glow-1: rgba(212, 167, 67, 0.16);
+    --bg-glow-2: rgba(212, 167, 67, 0.08);
+    --surface: rgba(255, 255, 255, 0.66);
+    --surface-solid: #ffffff;
+    --surface-2: rgba(31, 26, 12, 0.045);
+    --surface-2-hover: rgba(31, 26, 12, 0.08);
+    --border: rgba(31, 26, 12, 0.1);
+    --border-strong: rgba(31, 26, 12, 0.22);
+
+    --accent: #b8892b;                    /* глубже, чтобы читалось на светлом */
+    --accent-dark: #9a7120;
+    --accent-soft: rgba(184, 137, 43, 0.14);
+    --accent-tint: rgba(184, 137, 43, 0.05);
+    --accent-text: #7d5d0e;               /* тёмное золото: ~5.4:1 на фоне */
+    --on-accent: #241a04;
+    --glow: 0 0 0 3px rgba(184, 137, 43, 0.14); /* вместо свечения — мягкое кольцо */
+    --glow-dot: none;
+    --glow-text: none;
+    --glow-ring: drop-shadow(0 1px 3px rgba(154, 113, 32, 0.35));
+    --glow-emoji: drop-shadow(0 6px 18px rgba(184, 137, 43, 0.35));
+
+    --text: #201c12;
+    --text-soft: rgba(32, 28, 18, 0.78);
+    --text-muted: #6b6455;                /* ~5.3:1 на фоне — AA для мелкого текста */
+
+    --danger: #b93a3a;
+    --danger-soft: rgba(185, 58, 58, 0.08);
+    --danger-border: rgba(185, 58, 58, 0.35);
+    --danger-border-strong: rgba(185, 58, 58, 0.6);
+
+    --ring-track: rgba(31, 26, 12, 0.08);
+    --backdrop: rgba(35, 30, 18, 0.35);
+    --shadow-card:
+      0 1px 2px rgba(35, 30, 18, 0.05),
+      0 8px 24px rgba(35, 30, 18, 0.08);
+    --shadow-modal:
+      0 4px 12px rgba(35, 30, 18, 0.1),
+      0 16px 48px rgba(35, 30, 18, 0.18);
+    --shadow-primary:
+      0 4px 16px rgba(184, 137, 43, 0.35),
+      inset 0 1px 0 rgba(255, 255, 255, 0.35);
+    --shadow-primary-hover:
+      0 6px 22px rgba(184, 137, 43, 0.45),
+      inset 0 1px 0 rgba(255, 255, 255, 0.35);
+  }
+}
+
+/* ---------- 2. База ---------- */
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  /* FIX 1: градиенты ярче + светлее верх — стеклу карточек
+     есть что размывать, эффект frosted glass стал видимым */
+  background:
+    radial-gradient(ellipse 80% 50% at 50% -10%, var(--bg-glow-1), transparent 60%),
+    radial-gradient(ellipse 70% 45% at 85% 110%, var(--bg-glow-2), transparent 65%),
+    linear-gradient(180deg, var(--bg-top) 0%, var(--bg) 45%);
+  background-color: var(--bg);
+  background-attachment: fixed;
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+    "Helvetica Neue", Arial, sans-serif;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+  min-height: 100vh;
+  /* FIX 16c: 100vh не учитывает динамические панели iOS (адресная строка);
+     100dvh в браузерах с поддержкой переопределяет значение выше */
+  min-height: 100dvh;
+  display: flex;
+  justify-content: center;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  border: none;
+  background: none;
+  cursor: pointer;
+}
+
+input {
+  font: inherit;
+  color: inherit;
+}
+
+::selection {
+  background: var(--accent-soft);
+  color: var(--accent-text);
+}
+
+/* Единый видимый фокус с клавиатуры для всех интерактивных элементов */
+.btn:focus-visible,
+.chip:focus-visible,
+.chip__label:focus-visible,
+.icon-btn:focus-visible,
+.sound-toggle:focus-within,
+.input:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* ---------- 3. Layout ---------- */
+.app {
+  width: 100%;
+  max-width: 430px; /* mobile-first: на десктопе — «телефонная» колонка */
+  padding: 20px 16px 32px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.app-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+/* FIX 2: <main> — прозрачная обёртка вокруг трёх экранов */
+.app-main {
+  display: flex;
+  flex-direction: column;
+}
+
+/* Экраны: плавное появление (opacity + сдвиг снизу) */
+.screen {
+  display: none;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.screen.is-active {
+  display: flex;
+  animation: screen-in 0.3s ease both;
+}
+
+/* ---------- 4. Компоненты ---------- */
+
+/* Заголовок */
+.app-title {
+  font-size: 26px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.accent {
+  color: var(--accent);
+  text-shadow: var(--glow-dot);
+}
+
+/* UX 3: группа действий в шапке (превью звука + переключатель) */
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.icon-btn {
+  width: 38px;
+  height: 38px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 1px solid transparent;
+  color: var(--text-muted);
+  font-size: 13px;
+  transition: var(--transition);
+}
+
+.icon-btn:hover,
+.icon-btn:focus-visible {
+  border-color: var(--border);
+  background: var(--surface-2);
+  color: var(--text);
+}
+
+/* Переключатель звука */
+.sound-toggle {
+  cursor: pointer;
+  user-select: none;
+  width: 38px;
+  height: 38px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 1px solid transparent;
+  transition: var(--transition);
+}
+
+.sound-toggle:hover {
+  border-color: var(--border);
+  background: var(--surface-2);
+}
+
+/* Визуально скрыт, но остаётся в tab-order и в дереве доступности —
+   тот же приём, что и .visually-hidden, чтобы клавиатура/скринридер
+   могли переключать звук (display: none убирал элемент из фокуса) */
+.sound-toggle input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+}
+
+.sound-toggle__icon {
+  font-size: 18px;
+  opacity: 0.3;
+  filter: grayscale(1);
+  transition: var(--transition);
+}
+
+.sound-toggle input:checked + .sound-toggle__icon {
+  opacity: 1;
+  filter: none;
+}
+
+/* Карточки: полупрозрачные панели с микро-бордером */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 20px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  box-shadow: var(--shadow-card);
+}
+
+.card-title {
+  font-size: 13px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--text-muted);
+}
+
+.card-hint {
+  font-size: 13px;
+  color: var(--text-muted);
+  margin-top: -8px;
+}
+
+/* UX 1: честный тэглайн — механика без обмана */
+.card-tagline {
+  font-size: 12px;
+  color: var(--accent-text);
+  margin-top: -10px;
+}
+
+/* UX 7: разделитель «или» между пресетами и своим временем */
+.duration-divider {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--text-muted);
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  margin: -2px 0;
+}
+
+.duration-divider::before,
+.duration-divider::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--border);
+}
+
+/* Чипы (длительность и приложения) */
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.chip {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 9px 16px;
+  font-size: 14px;
+  color: var(--text-muted);
+  transition: var(--transition);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.chip:hover {
+  border-color: var(--border-strong);
+  color: var(--text);
+  transform: translateY(-1px);
+}
+
+.chip:active {
+  transform: scale(0.96);
+}
+
+/* Выбранный чип: золотой бордер + аккуратное свечение */
+.chip.is-selected,
+.chip.is-active {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent-text);
+  font-weight: 600;
+  box-shadow: var(--glow);
+}
+
+/* UX 2/4: пользовательский чип — два независимых элемента управления */
+.chip--custom {
+  display: inline-flex;
+  align-items: center;
+  padding: 0;
+}
+
+/* Кнопка-название (переключение выбора) */
+.chip__label {
+  background: none;
+  border: none;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  padding: 9px 2px 9px 16px;
+  border-radius: 999px 0 0 999px;
+}
+
+/* UX 2/4: удаление — настоящая <button>: фокус с клавиатуры,
+   Enter/Space, тап-таргет 44px (негативные отступы не раздувают чип) */
+.chip__remove {
+  display: grid;
+  place-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  margin: -4px -8px -4px -4px;
+  color: var(--text-muted);
+  font-size: 12px;
+  border-radius: 50%;
+  transition: var(--transition);
+}
+
+.chip__remove:hover,
+.chip__remove:focus-visible {
+  color: var(--danger);
+  background: var(--danger-soft);
+}
+
+.chip__remove:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -6px;
+}
+
+/* Поля ввода */
+.input {
+  width: 100%;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 12px 14px;
+  font-size: 15px;
+  outline: none;
+  transition: var(--transition);
+}
+
+.input::placeholder {
+  color: var(--text-muted);
+}
+
+.input:hover {
+  border-color: var(--border-strong);
+}
+
+.input:focus {
+  border-color: var(--accent);
+  box-shadow: var(--glow);
+  background: var(--accent-tint);
+  outline: none; /* фокус показывает бордер + свечение, без двойной рамки */
+}
+
+.input--duration {
+  max-width: 200px;
+}
+
+/* FIX 5: убираем стрелки у всех number-инпутов (Chrome/Safari + Firefox) */
+input[type="number"]::-webkit-outer-spin-button,
+input[type="number"]::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+input[type="number"] {
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+
+/* FIX 7: подсказка-валидация под полем своего времени */
+.input-feedback {
+  font-size: 13px;
+  color: var(--accent-text);
+  margin-top: -6px;
+  display: none;
+}
+
+.input-feedback.is-visible {
+  display: block;
+  animation: screen-in 0.2s ease;
+}
+
+/* Форма добавления приложения */
+.add-app {
+  display: flex;
+  gap: 8px;
+}
+
+.add-app .input {
+  flex: 1;
+}
+
+/* Кнопки */
+.btn {
+  border-radius: var(--radius-sm);
+  padding: 12px 18px;
+  font-size: 15px;
+  font-weight: 600;
+  transition: var(--transition);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.btn:active {
+  transform: scale(0.98);
+}
+
+/* Главная кнопка: золотой градиент + свечение */
+.btn--primary {
+  background: linear-gradient(135deg, var(--accent), var(--accent-dark));
+  color: var(--on-accent);
+  font-weight: 800;
+  letter-spacing: 0.01em;
+  box-shadow: var(--shadow-primary);
+}
+
+.btn--primary:hover {
+  filter: brightness(1.08);
+  box-shadow: var(--shadow-primary-hover);
+  transform: translateY(-1px);
+}
+
+.btn--primary:active {
+  transform: scale(0.98);
+}
+
+.btn--ghost {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  color: var(--text);
+}
+
+.btn--ghost:hover {
+  border-color: var(--border-strong);
+  background: var(--surface-2-hover);
+}
+
+.btn--danger {
+  background: transparent;
+  color: var(--danger);
+  border: 1px solid var(--danger-border);
+}
+
+.btn--danger:hover {
+  background: var(--danger-soft);
+  border-color: var(--danger-border-strong);
+}
+
+/* FIX 2: тактильный отклик как у primary и чипов */
+.btn--danger:active {
+  transform: scale(0.98);
+}
+
+.btn--start {
+  padding: 17px;
+  font-size: 17px;
+  border-radius: var(--radius);
+}
+
+.btn--small {
+  padding: 8px 14px;
+  font-size: 13px;
+}
+
+/* UX 5: баннер запроса уведомлений */
+.notify-banner {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.notify-banner__text {
+  font-size: 13px;
+  color: var(--text-soft);
+}
+
+.notify-banner__actions {
+  display: flex;
+  gap: 8px;
+}
+
+/* UX 6: сетка статистики «Мой прогресс» */
+.stats-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.stat {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  align-items: center;
+  text-align: center;
+}
+
+.stat__value {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--accent-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.stat__label {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+/* Экран таймера */
+.screen--timer {
+  align-items: center;
+  padding-top: 24px;
+  gap: 20px;
+}
+
+/* FIX 1: никаких теней/фильтров на квадратной обёртке —
+   свечение вешаем только на саму дугу (см. .timer-ring__progress) */
+.timer-ring-wrap {
+  position: relative;
+  width: min(78vw, 300px);
+  aspect-ratio: 1;
+}
+
+.timer-ring {
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg); /* чтобы прогресс начинался сверху */
+  /* Свечение дуги не обрезается прямоугольником SVG (иначе — «квадратная рамка») */
+  overflow: visible;
+}
+
+.timer-ring__track,
+.timer-ring__progress {
+  fill: none;
+  stroke-width: 10;
+}
+
+.timer-ring__track {
+  stroke: var(--ring-track);
+}
+
+/* Золотая дуга с мягким свечением.
+   FIX 1: drop-shadow повторяет форму дуги — свечение идёт строго
+   вдоль окружности, без квадратного артефакта */
+.timer-ring__progress {
+  stroke: var(--accent);
+  stroke-linecap: round;
+  /* FIX 3: stroke-dasharray задаёт JS через getTotalLength() —
+     единый источник правды, CSS и JS не разъедутся при смене радиуса */
+  stroke-dashoffset: 0;
+  transition: stroke-dashoffset 0.9s linear, opacity 0.6s ease;
+  /* Компактное свечение: не дотягивается до краёв SVG даже на маленьких экранах */
+  filter: var(--glow-ring);
+}
+
+/* Цифры: крупный моноширинный счётчик */
+.timer-display {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-mono);
+  font-size: clamp(3rem, 15vw, 3.6rem);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.01em;
+  text-shadow: var(--glow-text);
+}
+
+/* FIX 3: статус читаемее — ярче и крупнее */
+.timer-status {
+  color: var(--text-soft);
+  font-size: 1.1rem;
+  letter-spacing: 0.02em;
+}
+
+/* UX 1: подпись над списком — «обещание себе» */
+.timer-locked-label {
+  font-size: 12px;
+  color: var(--text-muted);
+  letter-spacing: 0.04em;
+  margin-bottom: -12px;
+}
+
+/* Список приложений-обещаний на экране таймера */
+.timer-locked {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  max-width: 320px;
+}
+
+/* FIX 4: иконка замка и текст — флекс с нормальным зазором */
+.timer-locked .tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 5px 12px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+/* FIX 5: кнопки не прижаты к нижнему краю (жестовые панели iOS/Android),
+   тап-таргеты ≥ 44px по Apple HIG */
+.timer-controls {
+  display: flex;
+  gap: 12px;
+  margin-top: 8px;
+  padding-bottom: 2rem;
+}
+
+.timer-controls .btn {
+  min-height: 44px;
+  min-width: 110px;
+}
+
+/* Пауза — статичное приглушение без анимации:
+   анимация opacity поверх drop-shadow заставляла браузер
+   перерисовывать фильтр каждый кадр — отсюда мерцание */
+.timer-ring-wrap.is-paused .timer-ring__progress {
+  opacity: 0.45;
+}
+
+.timer-ring-wrap.is-paused .timer-display {
+  opacity: 0.6;
+  transition: opacity 0.4s ease;
+}
+
+/* Экран завершения */
+.screen--done {
+  align-items: center;
+  text-align: center;
+  padding-top: 64px;
+  gap: 12px;
+}
+
+.done-emoji {
+  font-size: 72px;
+  animation: pop-in 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+  filter: var(--glow-emoji);
+}
+
+.done-title {
+  font-size: 26px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.done-text {
+  color: var(--text-muted);
+  font-size: 15px;
+  max-width: 280px;
+}
+
+.screen--done .btn {
+  margin-top: 16px;
+  min-width: 200px;
+}
+
+/* FIX 6: модалка подтверждения сброса */
+.modal {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+}
+
+.modal[hidden] {
+  display: none;
+}
+
+.modal__backdrop {
+  position: absolute;
+  inset: 0;
+  background: var(--backdrop);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+
+.modal__card {
+  position: relative;
+  width: 100%;
+  max-width: 340px;
+  background: var(--surface-solid);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 24px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  text-align: center;
+  animation: screen-in 0.25s ease;
+  box-shadow: var(--shadow-modal);
+}
+
+.modal__title {
+  font-size: 19px;
+  font-weight: 700;
+}
+
+.modal__text {
+  font-size: 14px;
+  color: var(--text-muted);
+}
+
+.modal__actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.modal__actions .btn {
+  flex: 1;
+  min-height: 44px;
+}
+
+/* ---------- 5. Утилиты и анимации ---------- */
+
+/* FIX 6: визуально скрытый, но доступный скринридерам текст */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+}
+
+/* Плавная смена экранов: прозрачность + сдвиг на 10px */
+@keyframes screen-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes pop-in {
+  from {
+    transform: scale(0);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+
+
+/* Уважение к настройке «меньше движения» */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

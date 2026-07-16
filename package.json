@@ -1,0 +1,48 @@
+{
+  "name": "focus-detox",
+  "version": "1.0.0",
+  "description": "Фокус — трекер экранного времени и детокс от отвлекающих приложений",
+  "author": "Focus Detox",
+  "license": "MIT",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win"
+  },
+  "build": {
+    "appId": "com.focusdetox.app",
+    "productName": "Focus",
+    "files": [
+      "main.js",
+      "index.html",
+      "manifest.json",
+      "sw.js",
+      "js/**/*",
+      "styles/**/*",
+      "icons/**/*"
+    ],
+    "win": {
+      "target": "nsis",
+      "icon": "icons/icon-512.png"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "shortcutName": "Фокус"
+    },
+    "publish": {
+      "provider": "github",
+      "owner": "yasin274",
+      "repo": "focus-detox"
+    }
+  },
+  "devDependencies": {
+    "electron": "^33.3.1",
+    "electron-builder": "^25.1.8"
+  },
+  "dependencies": {
+    "electron-updater": "^6.8.9"
+  }
+}

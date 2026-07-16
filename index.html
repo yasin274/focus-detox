@@ -58,6 +58,28 @@
           <p class="input-feedback" id="durationFeedback" aria-live="polite"></p>
         </section>
 
+        <!-- POMODORO: режим циклов «работа/перерыв» -->
+        <section class="card">
+          <div class="pomo-head">
+            <h2 class="card-title">Режим Помодоро</h2>
+            <label class="switch" title="Циклы работы и перерывов">
+              <input type="checkbox" id="pomodoroToggle" aria-label="Включить режим Помодоро">
+              <span class="switch__track" aria-hidden="true"><span class="switch__thumb"></span></span>
+            </label>
+          </div>
+          <p class="card-hint">Работа → перерыв → работа. Длинный перерыв после 4 циклов.</p>
+          <div class="pomo-breaks" id="pomoBreaks" hidden>
+            <label class="pomo-field">
+              <span class="pomo-field__label">Короткий перерыв, мин</span>
+              <input type="number" class="input pomo-input" id="shortBreakInput" min="1" max="60" inputmode="numeric" value="5" aria-label="Короткий перерыв в минутах">
+            </label>
+            <label class="pomo-field">
+              <span class="pomo-field__label">Длинный перерыв, мин</span>
+              <input type="number" class="input pomo-input" id="longBreakInput" min="1" max="120" inputmode="numeric" value="15" aria-label="Длинный перерыв в минутах">
+            </label>
+          </div>
+        </section>
+
         <!-- Выбор приложений, от которых пользователь отказывается на время сессии -->
         <section class="card">
           <!-- UX 1: честная формулировка — приложение ничего не блокирует -->
@@ -129,6 +151,19 @@
         >
           <!-- Кольцевой прогресс-бар (SVG, декоративный) -->
           <svg class="timer-ring" viewBox="0 0 260 260" aria-hidden="true">
+            <!-- Градиент дуги: адаптируется к теме через CSS-переменные -->
+            <defs>
+              <linearGradient id="ringGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" style="stop-color: var(--accent-dark)"></stop>
+                <stop offset="55%" style="stop-color: var(--accent)"></stop>
+                <stop offset="100%" style="stop-color: var(--accent-text)"></stop>
+              </linearGradient>
+              <!-- POMODORO: спокойная зелёная дуга для фазы перерыва -->
+              <linearGradient id="ringGradBreak" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" style="stop-color: var(--break-dark)"></stop>
+                <stop offset="100%" style="stop-color: var(--break)"></stop>
+              </linearGradient>
+            </defs>
             <circle class="timer-ring__track" cx="130" cy="130" r="118"></circle>
             <circle class="timer-ring__progress" cx="130" cy="130" r="118" id="progressRing"></circle>
           </svg>
@@ -139,6 +174,11 @@
         <!-- FIX 1: смена статуса (идёт/пауза) объявляется скринридером -->
         <!-- FIX 4: tabindex="-1" — цель переноса фокуса при показе экрана таймера -->
         <p class="timer-status" id="timerStatus" aria-live="polite" tabindex="-1">Фокус идёт…</p>
+        <!-- POMODORO: текущая фаза и точки прогресса цикла -->
+        <div class="pomo-bar" id="pomoBar" hidden>
+          <span class="pomo-phase" id="pomoPhase">Фокус</span>
+          <div class="pomo-dots" id="pomoDots" aria-hidden="true"></div>
+        </div>
         <!-- UX 1: список — обещание себе, а не «блокировка» -->
         <p class="timer-locked-label" id="timerLockedLabel" hidden>Моё обещание себе:</p>
         <div class="timer-locked" id="timerLockedApps"></div>

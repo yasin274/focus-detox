@@ -44,6 +44,15 @@ const App = (() => {
 
     durationFeedback: document.getElementById('durationFeedback'),
 
+    // POMODORO
+    pomodoroToggle: document.getElementById('pomodoroToggle'),
+    pomoBreaks: document.getElementById('pomoBreaks'),
+    shortBreakInput: document.getElementById('shortBreakInput'),
+    longBreakInput: document.getElementById('longBreakInput'),
+    pomoBar: document.getElementById('pomoBar'),
+    pomoPhase: document.getElementById('pomoPhase'),
+    pomoDots: document.getElementById('pomoDots'),
+
     startBtn: document.getElementById('startBtn'),
     pauseBtn: document.getElementById('pauseBtn'),
     resetBtn: document.getElementById('resetBtn'),
@@ -79,6 +88,16 @@ const App = (() => {
   /* --- Состояние UI --- */
   let selectedMinutes = 25;                       // выбранная длительность
   let apps = { selected: [], custom: [] };        // состояние выбора приложений
+
+  // POMODORO: настройки + рантайм-фаза активного цикла
+  const CYCLES_UNTIL_LONG = 4; // длинный перерыв после каждого 4-го рабочего отрезка
+  let pomodoro = {
+    enabled: false,
+    shortBreak: 5,   // мин
+    longBreak: 15,   // мин
+    phase: null,     // 'work' | 'short' | 'long' | null (обычный режим)
+    cycle: 1,        // номер текущего рабочего отрезка в наборе (1..CYCLES_UNTIL_LONG)
+  };
 
   /* ============================================================
      Экраны
@@ -336,7 +355,8 @@ const App = (() => {
 
     // FIX 7: остаток времени в заголовке вкладки — только пока таймер идёт
     if (Timer.isRunning()) {
-      document.title = `(${formatTime(remainingSec)}) Фокус`;
+      const label = pomodoro.enabled && isBreakPhase() ? 'Перерыв' : 'Фокус';
+      document.title = `(${formatTime(remainingSec)}) ${label}`;
     }
   }
 
@@ -415,6 +435,44 @@ const App = (() => {
   // restored = true — «догоняющее» завершение при восстановлении страницы
   // (время вышло, пока вкладка была закрыта)
   function handleComplete(durationSec, { restored = false } = {}) {
+    // Обычный режим (без помодоро) — прежнее поведение: запись + экран «Готово»
+    if (!pomodoro.enabled || !pomodoro.phase) {
+      finalizeSingleSession(durationSec, restored);
+      return;
+    }
+    // POMODORO: завершилась фаза цикла
+    if (pomodoro.phase === 'work') {
+      // Считаем только рабочие отрезки (перерывы в статистику не идут)
+      const minutes = Math.round(durationSec / 60);
+      recordSessionOnce(Timer.getSessionId(), minutes);
+      // Каждый CYCLES_UNTIL_LONG-й отрезок → длинный перерыв, иначе короткий
+      const nextBreak =
+        pomodoro.cycle % CYCLES_UNTIL_LONG === 0 ? 'long' : 'short';
+      // Время вышло, пока вкладка была закрыта — не продолжаем цикл «в прошлом»
+      if (restored) {
+        endPomodoro(minutes);
+        return;
+      }
+      notifyPhaseTransition('break', nextBreak);
+      startPhase(nextBreak);
+    } else {
+      // Перерыв закончился → следующий рабочий отрезок
+      if (pomodoro.phase === 'long') {
+        pomodoro.cycle = 1; // начинается новый набор
+      } else {
+        pomodoro.cycle += 1; // следующий отрезок в текущем наборе
+      }
+      if (restored) {
+        endPomodoro(null);
+        return;
+      }
+      notifyPhaseTransition('work');
+      startPhase('work');
+    }
+  }
+
+  // Завершение обычной (одиночной) сессии — экран «Готово»
+  function finalizeSingleSession(durationSec, restored) {
     const minutes = Math.round(durationSec / 60);
 
     // FIX 5 (аудит): запись сессии — атомарно и идемпотентно между вкладками
@@ -433,6 +491,102 @@ const App = (() => {
     // фоновой вкладке (document.hidden) оно всё же позовёт пользователя.
     notifyCompletion(minutes); // UX 5: браузерное уведомление
     showScreen(el.doneScreen);
+  }
+
+  /* ============================================================
+     POMODORO: циклы «работа → перерыв → работа»
+     ============================================================ */
+
+  function isBreakPhase() {
+    return pomodoro.phase === 'short' || pomodoro.phase === 'long';
+  }
+
+  function phaseDurationSec(phase) {
+    if (phase === 'short') return pomodoro.shortBreak * 60;
+    if (phase === 'long') return pomodoro.longBreak * 60;
+    return selectedMinutes * 60; // 'work'
+  }
+
+  function phaseLabel() {
+    if (pomodoro.phase === 'short') return 'Перерыв';
+    if (pomodoro.phase === 'long') return 'Длинный перерыв';
+    return 'Фокус';
+  }
+
+  // Текст статуса под кольцом с учётом текущей фазы
+  function runningStatusText() {
+    if (pomodoro.enabled && pomodoro.phase === 'short') return 'Перерыв — отдохни ☕';
+    if (pomodoro.enabled && pomodoro.phase === 'long') return 'Длинный перерыв 🌴';
+    return 'Фокус идёт…';
+  }
+
+  // Запуск фазы цикла: новый таймер + сохранение фазы + отрисовка
+  function startPhase(phase) {
+    pomodoro.phase = phase;
+    AppStorage.savePomodoroState({ phase: pomodoro.phase, cycle: pomodoro.cycle });
+    Timer.start(phaseDurationSec(phase));
+    renderPhaseUI();
+    setPausedUI(false);
+    showScreen(el.timerScreen);
+  }
+
+  // Отрисовка фазовой полосы: название фазы, точки прогресса, цвет кольца
+  function renderPhaseUI() {
+    const active = pomodoro.enabled && Boolean(pomodoro.phase);
+    el.pomoBar.hidden = !active;
+    el.ringWrap.classList.toggle('is-break', active && isBreakPhase());
+    if (!active) return;
+
+    el.pomoPhase.textContent = phaseLabel();
+
+    // Точки набора: заполнены — завершённые рабочие отрезки, текущий — подсвечен
+    const completed = isBreakPhase() ? pomodoro.cycle : pomodoro.cycle - 1;
+    el.pomoDots.innerHTML = '';
+    for (let i = 1; i <= CYCLES_UNTIL_LONG; i += 1) {
+      const dot = document.createElement('span');
+      dot.className = 'pomo-dot';
+      if (i <= completed) dot.classList.add('is-done');
+      if (pomodoro.phase === 'work' && i === pomodoro.cycle) dot.classList.add('is-current');
+      el.pomoDots.appendChild(dot);
+    }
+  }
+
+  // Досрочный конец помодоро (время фазы вышло, пока вкладка была закрыта):
+  // не продолжаем цикл «в прошлом», просто показываем экран завершения
+  function endPomodoro(workMinutes) {
+    AppStorage.clearPomodoroState();
+    pomodoro.phase = null;
+    el.ringWrap.classList.remove('is-break');
+    el.pomoBar.hidden = true;
+    el.doneText.textContent =
+      workMinutes != null
+        ? `Помодоро на паузе. Последний фокус — ${workMinutes} ${pluralMinutes(workMinutes)}.`
+        : 'Перерыв закончился. Готов продолжить, когда захочешь.';
+    document.title = '⏰ Время вышло!';
+    notifyCompletion(workMinutes || 0);
+    showScreen(el.doneScreen);
+  }
+
+  // Сигнал о смене фазы: звук всегда (если включён), уведомление — если вкладка скрыта
+  function notifyPhaseTransition(to, breakType) {
+    playBeep();
+    if (!('Notification' in window) || Notification.permission !== 'granted') return;
+    if (!document.hidden) return; // на виду — хватает звука и смены экрана
+    const info =
+      to === 'break'
+        ? {
+            title: 'Время перерыва ☕',
+            body:
+              breakType === 'long'
+                ? 'Длинный перерыв — отдохни как следует.'
+                : 'Короткий перерыв. Немного отдохни.',
+          }
+        : { title: 'Снова в фокус 🎯', body: 'Перерыв закончился — продолжаем.' };
+    try {
+      new Notification(info.title, { body: info.body, icon: 'icons/icon-192.png', tag: 'focus-phase' });
+    } catch (e) {
+      // Notification недоступен — тихо пропускаем
+    }
   }
 
   /* FIX 5 (аудит): без синхронизации две открытые вкладки делят один
@@ -578,15 +732,24 @@ const App = (() => {
 
   function startSession() {
     ensureAudioContext(); // FIX 5: инициализация звука по жесту пользователя
-    Timer.start(selectedMinutes * 60);
     renderLockedApps();
-    setPausedUI(false);
-    showScreen(el.timerScreen);
+    if (pomodoro.enabled) {
+      // POMODORO: начинаем с первого рабочего отрезка, дальше — авто-цикл
+      pomodoro.cycle = 1;
+      startPhase('work');
+    } else {
+      pomodoro.phase = null;
+      renderPhaseUI(); // прячет фазовую полосу и снимает is-break
+      Timer.start(selectedMinutes * 60);
+      setPausedUI(false);
+      showScreen(el.timerScreen);
+    }
   }
 
   function setPausedUI(paused) {
     el.pauseBtn.textContent = paused ? 'Продолжить' : 'Пауза';
-    el.timerStatus.textContent = paused ? 'На паузе' : 'Фокус идёт…';
+    // Текст статуса учитывает фазу помодоро (фокус / перерыв)
+    el.timerStatus.textContent = paused ? 'На паузе' : runningStatusText();
     el.ringWrap.classList.toggle('is-paused', paused);
 
     // FIX 7: на паузе возвращаем обычный заголовок вкладки
@@ -607,6 +770,11 @@ const App = (() => {
 
   function resetSession() {
     Timer.reset();
+    // POMODORO: обрываем цикл полностью
+    AppStorage.clearPomodoroState();
+    pomodoro.phase = null;
+    el.ringWrap.classList.remove('is-break');
+    el.pomoBar.hidden = true;
     document.title = DEFAULT_TITLE;
     showScreen(el.setupScreen);
   }
@@ -711,6 +879,51 @@ const App = (() => {
   }
 
   /* ============================================================
+     POMODORO: инициализация переключателя и полей перерывов
+     ============================================================ */
+
+  function persistPomodoroSettings() {
+    AppStorage.savePomodoroSettings({
+      enabled: pomodoro.enabled,
+      shortBreak: pomodoro.shortBreak,
+      longBreak: pomodoro.longBreak,
+    });
+  }
+
+  function initPomodoro() {
+    const s = AppStorage.loadPomodoroSettings();
+    pomodoro.enabled = s.enabled;
+    pomodoro.shortBreak = s.shortBreak;
+    pomodoro.longBreak = s.longBreak;
+
+    el.pomodoroToggle.checked = pomodoro.enabled;
+    el.shortBreakInput.value = pomodoro.shortBreak;
+    el.longBreakInput.value = pomodoro.longBreak;
+    el.pomoBreaks.hidden = !pomodoro.enabled;
+
+    el.pomodoroToggle.addEventListener('change', () => {
+      pomodoro.enabled = el.pomodoroToggle.checked;
+      el.pomoBreaks.hidden = !pomodoro.enabled;
+      persistPomodoroSettings();
+    });
+
+    // Поля перерывов: приводим к допустимому диапазону при изменении
+    const bindBreak = (input, min, max, fallback, apply) => {
+      input.addEventListener('change', () => {
+        const raw = Number(input.value);
+        const value = Number.isFinite(raw)
+          ? Math.min(max, Math.max(min, Math.round(raw)))
+          : fallback;
+        input.value = value;
+        apply(value);
+        persistPomodoroSettings();
+      });
+    };
+    bindBreak(el.shortBreakInput, 1, 60, 5, (v) => (pomodoro.shortBreak = v));
+    bindBreak(el.longBreakInput, 1, 120, 15, (v) => (pomodoro.longBreak = v));
+  }
+
+  /* ============================================================
      FIX 3 (аудит): регистрация service worker — офлайн и установка PWA
      ============================================================ */
 
@@ -749,6 +962,7 @@ const App = (() => {
     initDuration();
     initApps();
     initSettings();
+    initPomodoro();        // POMODORO: переключатель и поля перерывов
     initNotifications();   // UX 5
     renderStats();         // UX 6
     initServiceWorker();   // FIX 3 (аудит): офлайн и установка PWA
@@ -770,10 +984,28 @@ const App = (() => {
     // и обновление статистики
     document.addEventListener('visibilitychange', handleVisibilityChange);
 
+    // POMODORO: восстанавливаем фазу ДО Timer.restore(), потому что restore()
+    // сразу дёргает onTick (handleTick), а тот смотрит на pomodoro.phase —
+    // иначе заголовок вкладки на миг покажет «Фокус» вместо «Перерыв».
+    const pomoState = AppStorage.loadPomodoroState();
+    if (pomoState) {
+      pomodoro.enabled = true;
+      pomodoro.phase = pomoState.phase;
+      pomodoro.cycle = pomoState.cycle;
+    }
+
     // Восстановление сессии после перезагрузки страницы
     const restored = Timer.restore();
+
+    // Сохранённая фаза была, а живой сессии нет — подчищаем «висящую» фазу
+    if (pomoState && !restored) {
+      pomodoro.phase = null;
+      AppStorage.clearPomodoroState();
+    }
+
     if (restored === 'running' || restored === 'paused') {
       renderLockedApps();
+      renderPhaseUI(); // POMODORO: фазовая полоса и цвет кольца (или прячет их)
       setPausedUI(restored === 'paused');
       showScreen(el.timerScreen);
     } else if (restored === 'completed') {

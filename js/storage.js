@@ -17,6 +17,8 @@ const AppStorage = (() => {
     stats: PREFIX + 'stats',             // массив завершённых сессий (задел на будущее)
     statsTotal: PREFIX + 'statsTotal',   // FIX 13: постоянный счётчик — не зависит от обрезки stats
     lastSession: PREFIX + 'lastSession', // FIX 5: id последней записанной сессии (дедуп между вкладками)
+    pomodoro: PREFIX + 'pomodoro',       // POMODORO: настройки { enabled, shortBreak, longBreak }
+    pomodoroState: PREFIX + 'pomodoroState', // POMODORO: рантайм-фаза { phase, cycle }
   };
 
   /* --- Низкоуровневые помощники (JSON + защита от битых данных) --- */
@@ -170,6 +172,38 @@ const AppStorage = (() => {
     set(KEYS.lastSession, sessionId);
   }
 
+  /* --- POMODORO: настройки и рантайм-фаза --- */
+
+  function loadPomodoroSettings() {
+    const defaults = { enabled: false, shortBreak: 5, longBreak: 15 };
+    const data = get(KEYS.pomodoro, defaults);
+    if (!isPlainObject(data)) return { ...defaults };
+    return {
+      enabled: Boolean(data.enabled),
+      shortBreak: Number.isFinite(data.shortBreak) ? data.shortBreak : 5,
+      longBreak: Number.isFinite(data.longBreak) ? data.longBreak : 15,
+    };
+  }
+
+  function savePomodoroSettings(settings) {
+    set(KEYS.pomodoro, settings);
+  }
+
+  // Рантайм-фаза активного помодоро (чтобы пережить перезагрузку): { phase, cycle }
+  function loadPomodoroState() {
+    const data = get(KEYS.pomodoroState, null);
+    if (!isPlainObject(data) || typeof data.phase !== 'string') return null;
+    return { phase: data.phase, cycle: Number.isFinite(data.cycle) ? data.cycle : 1 };
+  }
+
+  function savePomodoroState(state) {
+    set(KEYS.pomodoroState, state);
+  }
+
+  function clearPomodoroState() {
+    remove(KEYS.pomodoroState);
+  }
+
   // Публичный интерфейс модуля
   return {
     saveDuration,
@@ -186,5 +220,10 @@ const AppStorage = (() => {
     loadStatsTotal,
     isSessionRecorded,
     markSessionRecorded,
+    loadPomodoroSettings,
+    savePomodoroSettings,
+    loadPomodoroState,
+    savePomodoroState,
+    clearPomodoroState,
   };
 })();

@@ -47,6 +47,12 @@
   --danger-border: rgba(224, 92, 92, 0.35);
   --danger-border-strong: rgba(224, 92, 92, 0.6);
 
+  /* POMODORO: спокойный зелёный для фазы перерыва */
+  --break: #5bbf8f;
+  --break-dark: #3d9b6f;
+  --break-soft: rgba(91, 191, 143, 0.14);
+  --break-text: #7fd4a8;
+
   /* Прочее оформление */
   --ring-track: rgba(255, 255, 255, 0.05);
   --backdrop: rgba(0, 0, 0, 0.6);
@@ -108,6 +114,12 @@
     --danger-soft: rgba(185, 58, 58, 0.08);
     --danger-border: rgba(185, 58, 58, 0.35);
     --danger-border-strong: rgba(185, 58, 58, 0.6);
+
+    /* POMODORO: зелёный глубже для читаемости на светлом фоне */
+    --break: #2f9e6b;
+    --break-dark: #23855a;
+    --break-soft: rgba(47, 158, 107, 0.16);
+    --break-text: #1c7a50;
 
     --ring-track: rgba(31, 26, 12, 0.08);
     --backdrop: rgba(35, 30, 18, 0.35);
@@ -615,6 +627,14 @@ input[type="number"] {
   gap: 2px;
   align-items: center;
   text-align: center;
+  transition: var(--transition);
+}
+
+/* Живой отклик карточек прогресса при наведении */
+.stat:hover {
+  border-color: var(--accent);
+  background: var(--surface-2-hover);
+  transform: translateY(-2px);
 }
 
 .stat__value {
@@ -627,6 +647,157 @@ input[type="number"] {
 .stat__label {
   font-size: 12px;
   color: var(--text-muted);
+}
+
+/* ---------- POMODORO ---------- */
+
+/* Шапка карточки: заголовок + тумблер */
+.pomo-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+/* Переключатель-«тумблер» */
+.switch {
+  position: relative;
+  display: inline-flex;
+  flex-shrink: 0;
+  cursor: pointer;
+}
+
+.switch input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.switch__track {
+  width: 44px;
+  height: 26px;
+  padding: 2px;
+  display: flex;
+  align-items: center;
+  border-radius: 999px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  transition: var(--transition);
+}
+
+.switch__thumb {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--text-muted);
+  transition: var(--transition);
+}
+
+.switch input:checked + .switch__track {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+}
+
+.switch input:checked + .switch__track .switch__thumb {
+  background: var(--accent);
+  transform: translateX(18px);
+}
+
+.switch input:focus-visible + .switch__track {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Поля длительности перерывов */
+.pomo-breaks {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.pomo-breaks[hidden] {
+  display: none;
+}
+
+.pomo-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.pomo-field__label {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+/* Фазовая полоса на экране таймера */
+.pomo-bar {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  margin-top: -4px;
+}
+
+.pomo-bar[hidden] {
+  display: none;
+}
+
+.pomo-phase {
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: var(--accent-text);
+  transition: color 0.3s ease;
+}
+
+.pomo-dots {
+  display: flex;
+  gap: 7px;
+}
+
+.pomo-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  transition: var(--transition);
+}
+
+.pomo-dot.is-done {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+.pomo-dot.is-current {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+/* Фаза перерыва: зелёная дуга, аура, название и точки */
+.timer-ring-wrap.is-break .timer-ring__progress {
+  stroke: url(#ringGradBreak);
+  filter:
+    drop-shadow(0 0 5px rgba(91, 191, 143, 0.5))
+    drop-shadow(0 0 14px rgba(91, 191, 143, 0.22));
+}
+
+.timer-ring-wrap.is-break::before {
+  background: radial-gradient(circle, var(--break-soft) 0%, transparent 62%);
+}
+
+.timer-ring-wrap.is-break ~ .pomo-bar .pomo-phase {
+  color: var(--break-text);
+}
+
+.timer-ring-wrap.is-break ~ .pomo-bar .pomo-dot.is-done {
+  background: var(--break);
+  border-color: var(--break);
 }
 
 /* Экран таймера */
@@ -644,7 +815,29 @@ input[type="number"] {
   aspect-ratio: 1;
 }
 
+/* Мягкая «дышащая» аура за кольцом — оживляет активную сессию.
+   Анимируем только transform/opacity (GPU-дёшево, без перерисовки фильтров) */
+.timer-ring-wrap::before {
+  content: "";
+  position: absolute;
+  inset: -12%;
+  z-index: 0;
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--accent-soft) 0%, transparent 62%);
+  opacity: 0;
+  transition: opacity 0.6s ease;
+  pointer-events: none;
+}
+
+/* Аура видна и «дышит», пока таймер идёт (не на паузе) */
+.timer-ring-wrap:not(.is-paused)::before {
+  opacity: 1;
+  animation: aura-breathe 4s ease-in-out infinite;
+}
+
 .timer-ring {
+  position: relative;
+  z-index: 1; /* дуга — над аурой */
   width: 100%;
   height: 100%;
   transform: rotate(-90deg); /* чтобы прогресс начинался сверху */
@@ -666,7 +859,7 @@ input[type="number"] {
    FIX 1: drop-shadow повторяет форму дуги — свечение идёт строго
    вдоль окружности, без квадратного артефакта */
 .timer-ring__progress {
-  stroke: var(--accent);
+  stroke: url(#ringGrad); /* градиентная дуга вместо плоского золота */
   stroke-linecap: round;
   /* FIX 3: stroke-dasharray задаёт JS через getTotalLength() —
      единый источник правды, CSS и JS не разъедутся при смене радиуса */
@@ -680,6 +873,7 @@ input[type="number"] {
 .timer-display {
   position: absolute;
   inset: 0;
+  z-index: 2; /* цифры — поверх ауры и дуги */
   display: flex;
   align-items: center;
   justify-content: center;
@@ -875,6 +1069,19 @@ input[type="number"] {
   }
   to {
     transform: scale(1);
+  }
+}
+
+/* «Дыхание» ауры за кольцом: мягкая пульсация масштаба и яркости */
+@keyframes aura-breathe {
+  0%,
+  100% {
+    transform: scale(0.94);
+    opacity: 0.55;
+  }
+  50% {
+    transform: scale(1.06);
+    opacity: 1;
   }
 }
 

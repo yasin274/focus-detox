@@ -35,7 +35,8 @@
     "publish": {
       "provider": "github",
       "owner": "yasin274",
-      "repo": "focus-detox"
+      "repo": "focus-detox",
+      "releaseType": "release"
     }
   },
   "devDependencies": {

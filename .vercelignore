@@ -1,0 +1,9 @@
+# На Vercel уезжает только веб-часть (PWA). Файлы Electron-обёртки там не
+# нужны, а без package.json Vercel не пытается ставить зависимости и собирать
+# проект — статические файлы отдаются как есть.
+main.js
+package.json
+package-lock.json
+node_modules
+dist
+.claude
